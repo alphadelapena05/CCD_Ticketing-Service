@@ -3,1380 +3,1372 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>City College of Davao - Inquiry & Request System</title>
-    
-    <!-- -->
-    <!-- Tailwind CSS -->
+    <title>City College of Davao - Ticket Inquiry System</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- FontAwesome Premium Icons -->
+    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Firebase SDK (Compatibility Mode) for real-time sync across multiple devices -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-
-    <!-- -->
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
         body {
             font-family: 'Inter', sans-serif;
         }
-        /* Custom scrollbar aesthetics */
-        ::-webkit-scrollbar {
+        .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
         }
-        ::-webkit-scrollbar-thumb {
+        .custom-scrollbar::-webkit-scrollbar-thumb {
             background: #cbd5e1;
             border-radius: 4px;
         }
-        ::-webkit-scrollbar-thumb:hover {
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
-        }
-        /* Loading spinner animation */
-        .spinner {
-            border: 3px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top: 3px solid #fff;
-            width: 20px;
-            height: 20px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
         }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 
-    <!-- -->
-    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-40 transition-all">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
-                <!-- Branding Container containing the requested CCDLOGO.jpg -->
-                <div class="flex items-center space-x-3">
-                    <img src="CCDLOGO.jpg" alt="City College of Davao Logo" 
-                         class="w-12 h-12 rounded-full object-cover border-2 border-amber-500 bg-white p-0.5 shadow-md"
-                         onerror="this.onerror=null; this.src='https://placehold.co/48x48/f59e0b/0f172a?text=CCD'">
+    <!-- Header / Navigation Bar -->
+    <header class="bg-emerald-800 text-white shadow-lg sticky top-0 z-40 border-b border-emerald-900 py-3 md:py-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] md:h-20 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0">
+            <!-- Branding with Official Logo -->
+            <div class="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <div class="relative w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-full overflow-hidden border-2 border-amber-400 flex items-center justify-center shrink-0 shadow-inner">
+                        <img id="header-logo" src="CCDLOGO.jpg" alt="CCD" class="w-full h-full object-cover" onerror="this.style.display='none'; document.getElementById('logo-placeholder').style.display='flex';">
+                        <div id="logo-placeholder" class="hidden absolute inset-0 bg-amber-500 text-emerald-900 font-extrabold text-xs sm:text-sm items-center justify-center">CCD</div>
+                    </div>
                     <div>
-                        <h1 class="text-lg font-bold tracking-tight leading-none text-white">City College of Davao</h1>
-                        <span class="text-xs text-emerald-200 font-medium">Inquiry & Request Portal</span>
+                        <h1 class="text-sm sm:text-base md:text-lg lg:text-xl font-bold tracking-tight leading-tight">City College of Davao</h1>
+                        <p class="text-[9px] sm:text-xs text-emerald-200 tracking-wider">OFFICE INQUIRY PORTAL</p>
                     </div>
                 </div>
 
-                <!-- Live Sync Status & System Controls -->
-                <div class="flex items-center space-x-3">
-                    <!-- Firebase Connection Indicator & Trigger Button -->
-                    <button id="btn-cloud-status" onclick="openCloudConfigModal()" 
-                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-900 border border-emerald-700/30 text-xs transition-all"
-                            title="Database Connection Settings">
-                        <span class="relative flex h-2 w-2">
-                            <span id="sync-dot-pulse" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75"></span>
-                            <span id="sync-dot" class="relative inline-flex rounded-full h-2 w-2 bg-slate-400"></span>
-                        </span>
-                        <span id="sync-label" class="font-semibold text-emerald-200">Local Mode (Offline)</span>
+                <!-- Small screen Connection status button -->
+                <button onclick="openSyncModal()" id="sync-status-btn-mobile" class="md:hidden flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-all">
+                    <span class="relative flex h-2 w-2">
+                        <span id="sync-ping-m" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span id="sync-dot-m" class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                    </span>
+                    <span id="sync-text-m">Offline</span>
+                </button>
+            </div>
+
+            <!-- Header Operations (Right side on desktop, full-width row on mobile) -->
+            <div class="flex items-center justify-between md:justify-end w-full md:w-auto space-x-2 md:space-x-3">
+                <!-- Large screen Connection Status Button -->
+                <button onclick="openSyncModal()" id="sync-status-btn" class="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-all">
+                    <span class="relative flex h-2 w-2">
+                        <span id="sync-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span id="sync-dot" class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                    </span>
+                    <span id="sync-text">Local Mode (Offline)</span>
+                </button>
+
+                <!-- Navigation Portal Triggers -->
+                <nav class="flex items-center space-x-1.5 sm:space-x-2 w-full md:w-auto">
+                    <button onclick="switchView('student')" id="nav-student" class="flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition-all text-center">
+                        <i class="fa-solid fa-graduation-cap mr-1"></i><span class="inline">Student</span>
                     </button>
-
-                    <!-- Nav Tab Switcher -->
-                    <div class="flex bg-emerald-900/50 p-1 rounded-lg border border-emerald-700/30">
-                        <button id="btn-customer" onclick="switchView('customer')" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 bg-amber-500 text-emerald-950 shadow">
-                            <i class="fa-solid fa-user-pen"></i>
-                            <span class="hidden sm:inline">Customer Portal</span>
-                        </button>
-                        <button id="btn-admin" onclick="switchView('admin')" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 text-emerald-100 hover:text-white">
-                            <i class="fa-solid fa-user-shield"></i>
-                            <span class="hidden sm:inline">Admin Dashboard</span>
-                        </button>
-                    </div>
-                </div>
+                    <button onclick="switchView('admin')" id="nav-admin" class="flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-700 hover:bg-emerald-600 text-white transition-all border border-emerald-600/50 shadow-md text-center">
+                        <i class="fa-solid fa-lock mr-1"></i>Admin
+                    </button>
+                    <!-- Secure Dynamic Admin Log Out Button (Header) -->
+                    <button id="header-logout-btn" onclick="handleAdminLogout()" class="hidden px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-red-700 hover:bg-red-600 text-white transition-all border border-red-600/50 shadow-md text-center">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i>Logout
+                    </button>
+                </nav>
             </div>
         </div>
     </header>
 
-    <!-- -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Main Dynamic Content Wrapper -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-        <!-- ================= CUSTOMER PORTAL ================= -->
-        <section id="view-customer" class="transition-all duration-300">
-            <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8">
-                
-                <!-- Submission Form Area -->
-                <div class="md:col-span-7 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
-                    <div class="bg-gradient-to-r from-emerald-800 to-emerald-700 h-3"></div>
-                    <div class="p-8">
-                        <h2 class="text-2xl font-bold text-slate-800 mb-2">Submit an Inquiry</h2>
-                        <p class="text-sm text-slate-500 mb-6">Please complete the details below. Our administrative team will review your ticket and post a response shortly.</p>
+        <!-- ================= STUDENT VIEWS ================= -->
+        <div id="student-view" class="space-y-4 sm:space-y-8">
+            <!-- Hero Announcement banner -->
+            <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-2xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-emerald-700/20 rounded-full blur-2xl"></div>
+                <div class="relative z-10 max-w-3xl">
+                    <span class="bg-amber-400 text-emerald-950 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Welcome Students</span>
+                    <h2 class="text-xl sm:text-3xl font-extrabold mt-3 leading-tight">Got questions for our administrative offices?</h2>
+                    <p class="text-emerald-100/90 mt-2 text-xs sm:text-base leading-relaxed">Submit your inquiries directly to specific offices. Receive a private 6-digit ticket tracking number to check for responses instantly on any device.</p>
+                </div>
+            </div>
 
-                        <form id="inquiryForm" onsubmit="handleInquirySubmit(event)" class="space-y-5">
-                            <div>
-                                <label for="custName" class="block text-sm font-semibold text-slate-700 mb-1">
-                                    <i class="fa-regular fa-user text-emerald-600 mr-1.5"></i>Full Name
-                                </label>
-                                <input type="text" id="custName" required placeholder="e.g. Juan Dela Cruz" 
-                                       class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all text-sm">
-                            </div>
-
-                            <div>
-                                <label for="custOffice" class="block text-sm font-semibold text-slate-700 mb-1">
-                                    <i class="fa-regular fa-building text-emerald-600 mr-1.5"></i>Office of the Requestee
-                                </label>
-                                <select id="custOffice" required 
-                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all text-sm bg-white">
-                                    <option value="" disabled selected>Select Target Office...</option>
-                                    <option value="Registrar's Office">Registrar's Office</option>
-                                    <option value="Admissions Office">Admissions Office</option>
-                                    <option value="IT and Systems Support">IT and Systems Support</option>
-                                    <option value="Accounting & Finance Office">Accounting & Finance Office</option>
-                                    <option value="Office of Student Affairs">Office of Student Affairs</option>
-                                    <option value="Academic Department Head">Academic Department Head</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label for="custConcern" class="block text-sm font-semibold text-slate-700 mb-1">
-                                    <i class="fa-regular fa-comments text-emerald-600 mr-1.5"></i>Your Concern or Request
-                                </label>
-                                <textarea id="custConcern" required rows="4" placeholder="Detail your request or complaint here..." 
-                                          class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all text-sm resize-none"></textarea>
-                            </div>
-
-                            <div class="pt-2">
-                                <button type="submit" class="w-full bg-emerald-800 hover:bg-emerald-700 active:bg-emerald-900 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-emerald-800/10 transition-all flex items-center justify-center space-x-2 text-sm">
-                                    <span>Submit Request</span>
-                                    <i class="fa-solid fa-paper-plane"></i>
-                                </button>
-                            </div>
-                        </form>
+            <!-- Twin Action Columns -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+                <!-- Submit Concern Box (Left) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-8 hover:shadow-md transition-shadow">
+                    <div class="flex items-center space-x-3 pb-5 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 shrink-0">
+                            <i class="fa-solid fa-paper-plane text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800">Submit an Inquiry</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-500">Complete the form below; our administration team will review and reply as early as possible.</p>
+                        </div>
                     </div>
+
+                    <form id="inquiry-form" onsubmit="handleInquirySubmit(event)" class="space-y-4 sm:space-y-5 mt-5 sm:mt-6">
+                        <div>
+                            <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 sm:mb-2" for="student-name">Full Name</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                                <input type="text" id="student-name" required class="w-full pl-9 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all" placeholder="Enter your registered name">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 sm:mb-2" for="target-office">Office of inquiry</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-building-user"></i>
+                                </span>
+                                <select id="target-office" required class="w-full pl-9 pr-8 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all appearance-none">
+                                    <option value="" disabled selected>Select Target Office...</option>
+                                    <option value="Registrar">Office of the Registrar</option>
+                                    <option value="Admissions">Admissions & Scholarships</option>
+                                    <option value="Accounting">Accounting Office</option>
+                                    <option value="Guidance">Guidance Office</option>
+                                    <option value="OSA">Office of Student Affairs (OSA)</option>
+                                    <option value="IT Services">Information Technology Services</option>
+                                </select>
+                                <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 pointer-events-none text-xs">
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 sm:mb-2" for="student-concern">Your Concern or Request</label>
+                            <textarea id="student-concern" required rows="4" class="w-full p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all resize-none" placeholder="Enter your specific request or concern details..."></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-3 sm:py-3.5 px-4 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2 text-xs sm:text-sm">
+                            <span>Submit Concern Portal</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </form>
                 </div>
 
-                <!-- Ticket Lookup Sidebar -->
-                <div class="md:col-span-5 space-y-6">
-                    <div class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-2">Track Your Request</h3>
-                        <p class="text-xs text-slate-500 mb-4">Enter your 6-digit ticket ID below to see live updates and official replies.</p>
-                        
-                        <div class="flex space-x-2">
-                            <input type="text" id="trackTicketId" placeholder="e.g., 384729" maxlength="6"
-                                   class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 text-sm font-mono tracking-widest text-center">
-                            <button onclick="handleTrackTicket()" class="bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-emerald-950 font-semibold px-4 rounded-xl transition-all flex items-center justify-center text-sm">
+                <!-- Ticket Track Panel (Right) -->
+                <div class="lg:col-span-5 flex flex-col space-y-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-8 hover:shadow-md transition-shadow">
+                        <div class="flex items-center space-x-3 pb-5 border-b border-slate-100">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
+                                <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-800">Track Your Inquiry</h3>
+                                <p class="text-[11px] sm:text-xs text-slate-500">Search with your private tracking ID code to monitor ticket status and responses.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 space-y-4">
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-ticket"></i>
+                                </span>
+                                <input type="number" id="search-ticket-num" class="w-full pl-9 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" placeholder="e.g. 102345">
+                            </div>
+                            <button onclick="searchTicket()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 sm:py-3 px-4 rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 text-xs sm:text-sm">
                                 <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Track Current Status</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Looked-up Ticket Result Card -->
-                    <div id="trackingResultCard" class="hidden bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden transition-all duration-300">
-                        <div class="bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-4 flex justify-between items-center text-white">
-                            <span class="text-xs font-extrabold tracking-widest uppercase">Record Found</span>
-                            <span id="track-number-badge" class="font-mono font-bold text-sm bg-emerald-950/20 px-2 py-0.5 rounded">#000000</span>
-                        </div>
-                        <div class="p-6 space-y-4">
-                            <div>
-                                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Requestor</span>
-                                <p id="track-name" class="text-sm font-semibold text-slate-800">------</p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Office</span>
-                                    <p id="track-office" class="text-xs font-semibold text-slate-600">------</p>
-                                </div>
-                                <div>
-                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Current Status</span>
-                                    <div>
-                                        <span id="track-status-badge" class="inline-block px-2.5 py-0.5 text-xs font-bold rounded-full mt-0.5">------</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="border-t border-slate-100 pt-3">
-                                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Submitted Concern</span>
-                                <p id="track-concern" class="text-xs text-slate-600 mt-1 bg-slate-50 p-3 rounded-lg max-h-24 overflow-y-auto whitespace-pre-line"></p>
-                            </div>
-
-                            <div class="border-t border-slate-100 pt-3 bg-emerald-50/40 -mx-6 -mb-6 p-6">
-                                <span class="text-[10px] uppercase font-extrabold tracking-widest text-emerald-800 flex items-center">
-                                    <i class="fa-solid fa-reply-all mr-1.5 text-xs"></i>Official Administrative Response
-                                </span>
-                                <div id="track-response-container" class="mt-2 text-xs text-slate-700 leading-relaxed bg-white border border-emerald-100 p-3 rounded-xl shadow-inner min-h-[50px]">
-                                    <!-- Dynamic text insertion -->
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Search Result Canvas -->
+                    <div id="search-result-container" class="hidden flex-grow bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm relative overflow-hidden">
+                        <!-- Dynamic contents are generated here via Javascript -->
                     </div>
                 </div>
-
-            </div>
-        </section>
-
-        <!-- ================= ADMIN LOGIN GATEWAY ================= -->
-        <section id="view-admin-login" class="hidden transition-all duration-300">
-            <div class="max-w-md mx-auto my-12 bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-emerald-50 text-emerald-800 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
-                        <i class="fa-solid fa-lock"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-slate-800">Admin Authentication Required</h3>
-                    <p class="text-xs text-slate-400 mt-1">Provide your credentials to access management services.</p>
-                </div>
-
-                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-                    <div>
-                        <label for="adminUsername" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Username</label>
-                        <input type="text" id="adminUsername" required placeholder="e.g. admin" 
-                               class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-sm">
-                    </div>
-                    <div>
-                        <label for="adminPassword" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Password</label>
-                        <input type="password" id="adminPassword" required placeholder="••••••••" 
-                               class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-sm">
-                    </div>
-                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-sm transition-all shadow-md mt-2">
-                        Verify and Sign In
-                    </button>
-                </form>
-            </div>
-        </section>
-
-        <!-- ================= ADMIN DASHBOARD ================= -->
-        <section id="view-admin" class="hidden transition-all duration-300">
-            <!-- Header with Session Stats & Logout Button -->
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                <div>
-                    <h2 class="text-2xl font-bold text-slate-800">Admin Command Console</h2>
-                    <p class="text-xs text-slate-400">Review requests, issue answers, and archive completed tickets.</p>
-                </div>
-                <button onclick="handleAdminLogout()" class="px-3.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold rounded-lg transition-all flex items-center space-x-1">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span>Log Out</span>
-                </button>
-            </div>
-
-            <!-- Stats Metrics Row -->
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Active</span>
-                        <h3 id="stat-total" class="text-xl font-extrabold text-slate-800 mt-1">0</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-slate-100 text-slate-600 rounded-lg flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-inbox"></i>
-                    </div>
-                </div>
-                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">In Queue</span>
-                        <h3 id="stat-queue" class="text-xl font-extrabold text-rose-700 mt-1">0</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-hourglass-start"></i>
-                    </div>
-                </div>
-                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-500">On Process</span>
-                        <h3 id="stat-process" class="text-xl font-extrabold text-amber-700 mt-1">0</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-spinner fa-spin"></i>
-                    </div>
-                </div>
-                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-500">Completed</span>
-                        <h3 id="stat-completed" class="text-xl font-extrabold text-emerald-700 mt-1">0</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-circle-check"></i>
-                    </div>
-                </div>
-                <!-- Stat Card: Archived Requests -->
-                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between col-span-2 md:col-span-1">
-                    <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-blue-500">Archived</span>
-                        <h3 id="stat-archived" class="text-xl font-extrabold text-blue-700 mt-1">0</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-box-archive"></i>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Dashboard Sub-Navigation Tabs (Active vs Archived) -->
-            <div class="flex border-b border-slate-200 mb-6 space-x-4">
-                <button id="tab-active" onclick="switchAdminTab('active')" class="pb-3 text-sm font-bold border-b-2 border-emerald-600 text-emerald-800 transition-all">
-                    Active Inquiries (<span id="active-tab-count">0</span>)
-                </button>
-                <button id="tab-archived" onclick="switchAdminTab('archived')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all">
-                    Archived Inquiries (<span id="archive-tab-count">0</span>)
-                </button>
-            </div>
-
-            <!-- Central Data Container -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <!-- Control Toolbar -->
-                <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-xs text-slate-400" id="results-count-label">Showing results</span>
-                    </div>
-
-                    <!-- Filter Configurations & Actions -->
-                    <div class="flex flex-wrap items-center gap-3">
-                        <!-- Bulk Operations Toolbar -->
-                        <div id="bulk-actions" class="hidden flex items-center space-x-2 bg-slate-100 p-1 rounded-xl">
-                            <span class="text-xs text-slate-500 font-medium px-2"><span id="selected-count">0</span> Selected</span>
-                            <div id="bulk-buttons-holder" class="flex space-x-1.5">
-                                <!-- Generated Dynamically based on current active tab -->
-                            </div>
-                        </div>
-
-                        <!-- Status Filter Dropdown -->
-                        <select id="filter-status" onchange="renderTicketsTable()" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
-                            <option value="All">All Statuses</option>
-                            <option value="Still in Queue">Still in Queue</option>
-                            <option value="On process">On Process</option>
-                            <option value="Completed">Completed</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Inquiry Viewer Table Grid -->
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[900px] text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase border-b border-slate-100">
-                                <th class="py-4 px-6 w-12 text-center">
-                                    <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" 
-                                           class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                                </th>
-                                <th class="py-4 px-4 w-28">Ticket</th>
-                                <th class="py-4 px-6">Requester</th>
-                                <th class="py-4 px-6">Office Info</th>
-                                <th class="py-4 px-6">Concern details</th>
-                                <th class="py-4 px-6 w-32">Response</th>
-                                <th class="py-4 px-6 w-44">Inquiry Status</th>
-                                <th class="py-4 px-6 w-32 text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tickets-table-body" class="divide-y divide-slate-100 text-sm">
-                            <!-- Populated dynamically -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Empty State Message Card -->
-                <div id="table-empty-state" class="hidden p-16 text-center">
-                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                        <i class="fa-solid fa-folder-open"></i>
-                    </div>
-                    <h4 class="text-slate-700 font-semibold mb-1">No requests logged</h4>
-                    <p class="text-xs text-slate-400">All submissions have been categorized or filtered out.</p>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- SUCCESS CONFIRMATION MODAL -->
-    <div id="ticketModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
-        <div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border border-slate-100 transform scale-95 transition-transform">
-            <div class="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner animate-bounce">
-                <i class="fa-solid fa-circle-check"></i>
-            </div>
-            <div class="text-center">
-                <h3 class="text-2xl font-extrabold text-slate-800">Inquiry Logged!</h3>
-                <p class="text-sm text-slate-400 mt-1">Please secure your tracking ticket ID.</p>
-            </div>
-            <div class="bg-gradient-to-br from-emerald-50 to-slate-50 border border-emerald-100 rounded-2xl p-6 my-6 text-center relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-2 h-full bg-emerald-600"></div>
-                <span class="text-[10px] uppercase font-extrabold text-emerald-800 tracking-widest">Active Ticket ID</span>
-                <div id="modal-ticket-id" class="text-4xl font-extrabold text-slate-800 mt-2 tracking-wider font-mono">------</div>
-                
-                <div class="mt-4 pt-4 border-t border-dashed border-slate-200/80 text-left text-xs space-y-2 text-slate-500">
-                    <p><strong>Name:</strong> <span id="modal-cust-name" class="text-slate-700"></span></p>
-                    <p><strong>Target:</strong> <span id="modal-cust-office" class="text-slate-700"></span></p>
-                </div>
-            </div>
-            <div class="space-y-3">
-                <button onclick="copyTicketNumber()" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center space-x-2 text-sm">
-                    <i class="fa-regular fa-copy"></i>
-                    <span>Copy Ticket ID</span>
-                </button>
-                <button onclick="closeTicketModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-3 px-6 rounded-xl transition-all text-sm">
-                    Close Window
-                </button>
             </div>
         </div>
-    </div>
 
-    <!-- ADMIN DETAILS & ANSWER EDITOR PANEL (MODAL) -->
-    <div id="adminDetailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
-        <div class="bg-white rounded-3xl w-full max-w-lg p-8 shadow-2xl border border-slate-100 transform scale-95 transition-transform flex flex-col max-h-[90vh]">
-            <div class="flex justify-between items-start mb-4 flex-shrink-0">
-                <div>
-                    <span id="detail-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700">In Queue</span>
-                    <h3 class="text-xl font-bold text-slate-800 mt-2">Inquiry Detail Review</h3>
+        <!-- ================= ADMIN GATEWAY (PASSWORD PROTECTION) ================= -->
+        <div id="admin-gateway-view" class="hidden max-w-md mx-auto my-6 sm:my-12 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-5 sm:p-8">
+            <div class="text-center pb-5">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-800 border border-emerald-100 shadow-sm shrink-0">
+                    <i class="fa-solid fa-shield-halved text-xl sm:text-2xl animate-pulse"></i>
                 </div>
-                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center transition-all">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-800 mt-4">Admin Authentication</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Access restricted to authorized personnel. Please enter administrative credentials.</p>
             </div>
 
-            <div class="space-y-5 overflow-y-auto pr-2 flex-grow">
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4 pt-4 border-t border-slate-100">
                 <div>
-                    <span class="text-[10px] uppercase font-extrabold tracking-wider text-slate-400">Tracking Ticket</span>
-                    <p id="detail-ticket" class="text-lg font-mono font-bold text-slate-800">#------</p>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <span class="text-[10px] uppercase font-extrabold tracking-wider text-slate-400">Sender Name</span>
-                        <p id="detail-name" class="text-sm font-semibold text-slate-700">------</p>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-extrabold tracking-wider text-slate-400">Recipient Office</span>
-                        <p id="detail-office" class="text-sm font-semibold text-slate-700">------</p>
-                    </div>
+                    <label class="block text-[10px] sm:text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 sm:mb-2">Username</label>
+                    <input type="text" id="admin-username" required class="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all" placeholder="Enter admin username">
                 </div>
                 <div>
-                    <span class="text-[10px] uppercase font-extrabold tracking-wider text-slate-400">Request or Complaint details</span>
-                    <div class="mt-1 p-4 bg-slate-50 border border-slate-200/60 rounded-xl text-xs text-slate-600 max-h-36 overflow-y-auto">
-                        <p id="detail-concern" class="whitespace-pre-line"></p>
-                    </div>
+                    <label class="block text-[10px] sm:text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 sm:mb-2">Security Password</label>
+                    <input type="password" id="admin-password" required class="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all" placeholder="Enter account security key">
                 </div>
-
-                <!-- Interactive Blank Response Box -->
-                <div class="border-t border-slate-100 pt-4">
-                    <label for="detail-response" class="block text-[10px] uppercase font-extrabold tracking-wider text-emerald-800 mb-1.5 flex items-center">
-                        <i class="fa-solid fa-reply mr-1.5"></i>Official Response / Action Taken
-                    </label>
-                    <textarea id="detail-response" rows="4" placeholder="Type instructions, replies, or action details here. The student can instantly read this reply on their device." 
-                              class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all text-xs resize-none"></textarea>
-                </div>
-            </div>
-
-            <div class="mt-6 pt-4 border-t border-slate-100 flex space-x-3 flex-shrink-0">
-                <button onclick="closeDetailModal()" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-3 px-4 rounded-xl transition-all text-xs">
-                    Cancel
+                <button type="submit" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-2.5 sm:py-3 px-4 rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 text-xs sm:text-sm">
+                    <i class="fa-solid fa-unlock-keyhole"></i>
+                    <span>Authenticate Account</span>
                 </button>
-                <button onclick="saveAdminResponse()" class="w-2/3 bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center space-x-2 text-xs shadow-lg shadow-emerald-800/10">
-                    <i class="fa-regular fa-floppy-disk"></i>
-                    <span>Save Response & Close</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- CLOUD FIREBASE CONNECTION SETTINGS MODAL -->
-    <div id="cloudConfigModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
-        <div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border border-slate-100 transform scale-95 transition-transform">
-            <div class="flex justify-between items-start mb-4">
-                <div class="flex items-center space-x-2">
-                    <i class="fa-solid fa-cloud text-emerald-600 text-lg"></i>
-                    <h3 class="text-lg font-bold text-slate-800">Cloud Sync Configuration</h3>
-                </div>
-                <button onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            
-            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-                Connect your portal to a Google Firebase Realtime Database to automatically sync tickets in real-time across student mobile devices and admin laptops.
-            </p>
-
-            <form onsubmit="handleCloudConfigSubmit(event)" class="space-y-4">
-                <div>
-                    <label for="fbApiKey" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Firebase API Key</label>
-                    <input type="password" id="fbApiKey" placeholder="AIzaSy..." 
-                           class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-xs">
-                </div>
-                <div>
-                    <label for="fbDbUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Database URL</label>
-                    <input type="text" id="fbDbUrl" placeholder="https://your-app-default-rtdb.firebaseio.com" 
-                           class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-xs">
-                </div>
-                <div>
-                    <label for="fbProjId" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Project ID</label>
-                    <input type="text" id="fbProjId" placeholder="your-app-id" 
-                           class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-xs">
-                </div>
-
-                <div class="pt-2 flex gap-3">
-                    <button type="button" onclick="disconnectCloud()" class="w-1/3 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold py-2 px-4 rounded-xl transition-all text-xs">
-                        Disconnect
-                    </button>
-                    <button type="submit" class="w-2/3 bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-xl transition-all text-xs">
-                        Connect Database
-                    </button>
-                </div>
             </form>
         </div>
-    </div>
 
-    <!-- CUSTOM TOAST ALERT SYSTEM -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-3 text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50">
-        <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400"></i>
-        <span id="toast-text">Alert details</span>
-    </div>
+        <!-- ================= ADMIN SYSTEM DASHBOARD ================= -->
+        <div id="admin-view" class="hidden space-y-6 sm:space-y-8">
+            <!-- Top Dashboard Header with Log out option for mobile -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-900/10 border border-emerald-900/20 rounded-2xl p-4">
+                <div>
+                    <h3 class="text-md sm:text-lg font-bold text-emerald-900">Admin Control Center</h3>
+                    <p class="text-xs text-slate-600">Active administration session for City College of Davao ticketing pipeline.</p>
+                </div>
+                <button onclick="handleAdminLogout()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-sm">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out Admin Session</span>
+                </button>
+            </div>
 
-    <!-- FOOTER -->
-    <footer class="bg-slate-100 border-t border-slate-200/60 py-6 text-center text-xs text-slate-400 mt-auto">
-        <p>© 2026 City College of Davao. All Rights Reserved. Managed by Administration Support Systems.</p>
+            <!-- Top Dashboard Stats summary cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-sm flex items-center space-x-2.5 sm:space-x-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg sm:text-xl shrink-0">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">Active</p>
+                        <h4 id="stat-total" class="text-base sm:text-2xl font-bold text-slate-800 mt-0.5">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-sm flex items-center space-x-2.5 sm:space-x-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg sm:text-xl shrink-0">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">Pending</p>
+                        <h4 id="stat-pending" class="text-base sm:text-2xl font-bold text-slate-800 mt-0.5">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-sm flex items-center space-x-2.5 sm:space-x-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-lg sm:text-xl shrink-0">
+                        <i class="fa-solid fa-spinner"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">Progress</p>
+                        <h4 id="stat-progress" class="text-base sm:text-2xl font-bold text-slate-800 mt-0.5">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-sm flex items-center space-x-2.5 sm:space-x-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg sm:text-xl shrink-0">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">Resolved</p>
+                        <h4 id="stat-resolved" class="text-base sm:text-2xl font-bold text-slate-800 mt-0.5">0</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ticket Core Workspace -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
+                <!-- Master Inquiry List Panel (Left) -->
+                <div class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
+                    <!-- Filter and Action bar -->
+                    <div class="p-4 sm:p-6 border-b border-slate-100 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center space-x-2">
+                                    <span>Incoming Student Tickets</span>
+                                    <span id="active-queue-tag" class="text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold shrink-0">Active Queue</span>
+                                </h3>
+                                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Review, reply, and update ticket pipelines below.</p>
+                            </div>
+                            
+                            <!-- Action Buttons Container -->
+                            <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                                <!-- Restore: Export to Excel Button -->
+                                <button onclick="exportToExcel()" class="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-all flex items-center space-x-2 shadow-sm w-full sm:w-auto justify-center">
+                                    <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                    <span>Export to Excel</span>
+                                </button>
+                                <!-- Queue Toggle Mode button -->
+                                <button onclick="toggleQueueMode()" id="queue-toggle-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-all flex items-center space-x-2 shadow-sm w-full sm:w-auto justify-center">
+                                    <i class="fa-solid fa-box-archive" id="queue-toggle-icon"></i>
+                                    <span id="queue-toggle-text">Show Archived Folders</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Filter Tools -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                    <i class="fa-solid fa-filter"></i>
+                                </span>
+                                <select id="filter-office" onchange="applyFilters()" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                                    <option value="ALL">All Departments</option>
+                                    <option value="Registrar">Registrar</option>
+                                    <option value="Admissions">Admissions</option>
+                                    <option value="Accounting">Accounting</option>
+                                    <option value="Guidance">Guidance</option>
+                                    <option value="OSA">OSA</option>
+                                    <option value="IT Services">IT Services</option>
+                                </select>
+                            </div>
+
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                    <i class="fa-solid fa-circle-notch"></i>
+                                </span>
+                                <select id="filter-status" onchange="applyFilters()" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="Still in Queue">Still in Queue</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Resolved">Resolved</option>
+                                </select>
+                            </div>
+
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="filter-search" oninput="applyFilters()" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all" placeholder="Search by ticket or name...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visual swipe indicator helper block for phones -->
+                    <div class="sm:hidden flex items-center justify-center space-x-1.5 text-[10px] text-slate-400 bg-slate-50 py-2 border-b border-slate-100">
+                        <i class="fa-solid fa-arrows-left-right animate-pulse"></i>
+                        <span>Swipe left or right to view complete table</span>
+                    </div>
+
+                    <!-- Main Tickets Data Grid -->
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse min-w-[580px]">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100">
+                                    <th class="py-4 px-4 text-center w-12">Ticket ID</th>
+                                    <th class="py-4 px-4">Student Submissions</th>
+                                    <th class="py-4 px-4">Target Office</th>
+                                    <th class="py-4 px-4">Tracking Status</th>
+                                    <th class="py-4 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tickets-table-body" class="divide-y divide-slate-100 text-slate-700 text-xs sm:text-sm">
+                                <!-- Generated Dynamic Content -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- No Data View State -->
+                    <div id="no-tickets-state" class="hidden p-8 sm:p-12 text-center">
+                        <div class="w-14 h-14 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto text-lg mb-3 border border-slate-100">
+                            <i class="fa-solid fa-inbox"></i>
+                        </div>
+                        <h4 class="text-xs sm:text-sm font-semibold text-slate-700">No student tickets found</h4>
+                        <p class="text-[11px] text-slate-400 mt-1 max-w-xs mx-auto">There are currently no active requests matching your criteria. Our queue is completely clean.</p>
+                    </div>
+                </div>
+
+                <!-- Admin Action Workspace and Reply Area (Right) -->
+                <div id="admin-workspace-card" class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5 sm:space-y-6 xl:sticky xl:top-24">
+                    <div class="flex items-center space-x-3 pb-4 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-user-gear"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800">Review & Resolve Workspace</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-500">Provide direct answers, change ticket status, and archive inquiries.</p>
+                        </div>
+                    </div>
+
+                    <!-- Selection State Indicator -->
+                    <div id="workspace-unselected" class="p-6 sm:p-8 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                        <div class="w-12 h-12 bg-white text-slate-400 rounded-full flex items-center justify-center mx-auto text-lg mb-3 shadow-sm shrink-0">
+                            <i class="fa-solid fa-hand-pointer"></i>
+                        </div>
+                        <h4 class="text-xs font-semibold text-slate-700">No ticket selected</h4>
+                        <p class="text-[11px] text-slate-400 mt-1 max-w-xs mx-auto">Click the <i class="fa-solid fa-edit mx-0.5"></i> **Review** action button on any incoming row in the queue list to start replying.</p>
+                    </div>
+
+                    <!-- Interactive Workspace Panel -->
+                    <div id="workspace-selected" class="hidden space-y-4 sm:space-y-5">
+                        <div class="bg-slate-50 rounded-xl p-3.5 sm:p-4 border border-slate-200/70 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] sm:text-xs font-semibold text-slate-400">TICKET DETAILS</span>
+                                <span id="workspace-ticket-num" class="bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">#123456</span>
+                            </div>
+                            <div>
+                                <h4 id="workspace-student-name" class="font-bold text-slate-800 text-sm">Mariano Marcos</h4>
+                                <p id="workspace-timestamp" class="text-[10px] text-slate-400 mt-0.5">Feb 24, 2026, 03:22 PM</p>
+                            </div>
+                            <div class="pt-2 border-t border-slate-200/60">
+                                <span class="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Concern:</span>
+                                <p id="workspace-concern-text" class="text-xs text-slate-600 mt-1 leading-relaxed bg-white border border-slate-100 p-3 rounded-lg max-h-32 sm:max-h-36 overflow-y-auto custom-scrollbar">Need assistance on my missing scholarship documents...</p>
+                            </div>
+                        </div>
+
+                        <!-- Update Status Options -->
+                        <div>
+                            <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Configure Status Pipeline</label>
+                            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                                <button onclick="setWorkspaceStatus('Still in Queue')" id="btn-status-pending" class="py-2 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all text-center">Pending</button>
+                                <button onclick="setWorkspaceStatus('In Progress')" id="btn-status-progress" class="py-2 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all text-center">Progress</button>
+                                <button onclick="setWorkspaceStatus('Resolved')" id="btn-status-resolved" class="py-2 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all text-center">Resolved</button>
+                            </div>
+                        </div>
+
+                        <!-- Admin Reply Area -->
+                        <div>
+                            <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" for="admin-response-input">Admin Response Message</label>
+                            <textarea id="admin-response-input" rows="4" class="w-full p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all resize-none" placeholder="Provide answer, solutions, and notes for the student to read..."></textarea>
+                        </div>
+
+                        <!-- Actions Grid -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <button onclick="saveWorkspaceChanges()" class="bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-2.5 sm:py-3 px-3 rounded-xl shadow-md transition-all flex items-center justify-center space-x-1.5 text-xs">
+                                <i class="fa-solid fa-save"></i>
+                                <span>Save Changes</span>
+                            </button>
+                            <button onclick="toggleArchiveWorkspaceTicket()" id="btn-archive-ticket" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 sm:py-3 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 text-xs">
+                                <i class="fa-solid fa-box-archive"></i>
+                                <span id="archive-btn-text">Archive Ticket</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Copyright panel -->
+    <footer class="bg-emerald-950 text-emerald-200/70 text-[10px] sm:text-xs py-5 sm:py-6 border-t border-emerald-900 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <div class="flex items-center space-x-2">
+                <span>© 2026 City College of Davao. All Rights Reserved.</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="hover:text-emerald-100 transition-colors pointer-events-none">Real-time Student Inquiry Routing Core</span>
+            </div>
+        </div>
     </footer>
 
-    <!-- LOGIC SYSTEM SCRIPT -->
+    <!-- ================= MODALS & POPUPS ================= -->
+
+    <!-- Supabase Cloud Connection Settings Modal -->
+    <div id="sync-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-slate-100 relative animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar animate-duration-150">
+            <button onclick="closeSyncModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="flex items-center space-x-3 pb-4 border-b border-slate-100">
+                <div class="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-xl flex items-center justify-center text-lg shadow-sm shrink-0">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">Supabase Connection Settings</h3>
+                    <p class="text-[11px] sm:text-xs text-slate-500">Provide credentials to sync your live database table.</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 py-5">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 sm:p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+                    <p class="font-semibold text-slate-800"><i class="fa-solid fa-circle-info text-emerald-700 mr-1.5"></i>How to connect:</p>
+                    <p>Provide your Supabase URL and Anon Key. Once saved, both administrators and student systems will synchronize instantly in real-time across all devices!</p>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Project URL</label>
+                    <input type="text" id="supabase-url" class="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all" placeholder="https://yourprojectid.supabase.co">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Anon API Key</label>
+                    <input type="password" id="supabase-key" class="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end space-x-2 sm:space-x-3 pt-4 border-t border-slate-100">
+                <button onclick="disconnectCloud()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-500 font-semibold hover:bg-slate-50 transition-all">Disconnect</button>
+                <button onclick="saveCloudCredentials()" class="bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-xs transition-all shadow-md">Connect Supabase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Pop-up Toast Container -->
+    <div id="toast" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300 max-w-[calc(100vw-2rem)] sm:max-w-sm w-full bg-slate-900 text-white rounded-xl shadow-xl border border-slate-800 p-4 flex items-start space-x-3">
+        <div id="toast-icon" class="text-emerald-400 mt-0.5 shrink-0 text-sm">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div class="flex-grow">
+            <h5 id="toast-title" class="font-bold text-xs text-slate-100">Success Alert</h5>
+            <p id="toast-desc" class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Operation was processed successfully.</p>
+        </div>
+        <button onclick="dismissToast()" class="text-slate-400 hover:text-slate-200 text-xs shrink-0">
+            <i class="fa-solid fa-times"></i>
+        </button>
+    </div>
+
+    <!-- ================= CLIENT CORE ENGINE CODE ================= -->
     <script>
-        <!-- -->
-        const initialMockData = [
-            {
-                id: "mock_ticket_1",
-                ticketNumber: 384729,
-                name: "Maria Theresa Ramos",
-                office: "Registrar's Office",
-                concern: "Good day, I would like to request my official transcript of records (TOR) for employment verification. I am part of the pioneering batch of CCD. Thank you!",
-                adminResponse: "Hello Ms. Ramos, we have identified your records. Please prepare your student clearance and pay the processing fee at the Cashier's office to complete the release request.",
-                status: "Still in Queue",
-                archived: false,
-                timestamp: "06-15-2026 09:14 AM"
-            },
-            {
-                id: "mock_ticket_2",
-                ticketNumber: 824510,
-                name: "Jason Alcantara",
-                office: "IT and Systems Support",
-                concern: "My campus student portal is displaying an invalid password error. When I try the self-service reset, the link never arrives in my student email. Need support.",
-                adminResponse: "Your campus support ticket has been noted. Your temporary login password is set to CCD-Student-2026. Change it upon logging in.",
-                status: "On process",
-                archived: false,
-                timestamp: "06-15-2026 10:45 AM"
-            },
-            {
-                id: "mock_ticket_3",
-                ticketNumber: 195627,
-                name: "Robert Santos",
-                office: "Accounting & Finance Office",
-                concern: "Inquiring if the financial evaluation records are already updated for scholarship grants. I need the printout for clearance validation.",
-                adminResponse: "Hi Robert! Your scholarship evaluation updates are complete and registered in our database.",
-                status: "Completed",
-                archived: false,
-                timestamp: "06-16-2026 02:30 PM"
-            },
-            {
-                id: "mock_ticket_4",
-                ticketNumber: 485920,
-                name: "Davao Student 4",
-                office: "Office of Student Affairs",
-                concern: "Completed submission of clearance documents during initial verification last semester.",
-                adminResponse: "Clearance updated successfully.",
-                status: "Completed",
-                archived: true, // Mock archived record
-                timestamp: "06-10-2026 01:15 PM"
-            }
-        ];
-
-        // Global Application States
+        // System Data Containers
         let inquiries = [];
-        let currentlySelectedAdminTicketId = null;
+        let activeWorkspaceId = null;
+        let selectedStatusState = null;
+        let isArchivedQueueMode = false; // False = main active tickets, True = archived folder view
+
+        // Supabase Client Reference
+        let supabaseClient = null;
+
+        // Session Authentication Flags
         let isAdminLoggedIn = false;
-        let activeAdminTab = 'active'; // 'active' or 'archived'
-        let firebaseRef = null;
-        let isCloudMode = false;
 
-        window.onload = function() {
-            // Check Session state for Admin Login
-            if (sessionStorage.getItem('ccd_admin_logged') === 'true') {
+        // Life Cycle Start
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load credentials from local storage cache
+            const savedUrl = localStorage.getItem('ccd_supabase_url');
+            const savedKey = localStorage.getItem('ccd_supabase_key');
+            
+            // Check Admin Login persistent state
+            if (localStorage.getItem('ccd_admin_logged') === 'true') {
                 isAdminLoggedIn = true;
+                showLogoutUI(true);
             }
 
-            // Attempt Loading Firebase Settings
-            const cloudSettings = localStorage.getItem('ccd_firebase_config');
-            if (cloudSettings) {
-                try {
-                    initializeFirebase(JSON.parse(cloudSettings));
-                } catch (e) {
-                    console.error("Firebase config error:", e);
-                    loadLocalData();
-                }
+            if (savedUrl && savedKey) {
+                initializeSupabase(savedUrl, savedKey);
             } else {
-                loadLocalData();
+                loadLocalBackup();
+                updateStats();
             }
-        };
+        });
 
-        // Load Offline Database
-        function loadLocalData() {
-            const storedData = localStorage.getItem('ccd_inquiries');
-            if (storedData) {
-                inquiries = JSON.parse(storedData);
-            } else {
-                inquiries = initialMockData;
-                saveLocalData();
-            }
-            updateApplicationUI();
-        }
-
-        // Save Offline Database
-        function saveLocalData() {
-            localStorage.setItem('ccd_inquiries', JSON.stringify(inquiries));
-        }
-
-        <!-- -->
-        function initializeFirebase(config) {
-            // Unbind previous listeners if any
-            if (firebaseRef) {
-                firebaseRef.off();
-            }
-
-            // Standard config setup
-            const firebaseConfig = {
-                apiKey: config.apiKey,
-                databaseURL: config.dbUrl,
-                projectId: config.projId
-            };
-
-            // Avoid initializing multiple times
-            if (!firebase.apps.length) {
-                firebase.initializeApp(firebaseConfig);
-            }
-
-            firebaseRef = firebase.database().ref('inquiries');
-            isCloudMode = true;
-
-            // Update Header Cloud Indicator
-            const dot = document.getElementById('sync-dot');
-            const dotPulse = document.getElementById('sync-dot-pulse');
-            const label = document.getElementById('sync-label');
-
-            dot.className = "relative inline-flex rounded-full h-2 w-2 bg-emerald-400";
-            dotPulse.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
-            label.innerText = "Cloud Synced";
-            label.className = "font-semibold text-emerald-300";
-
-            // Trigger live cloud data listeners
-            firebaseRef.on('value', (snapshot) => {
-                const data = snapshot.val();
-                if (data) {
-                    inquiries = Object.keys(data).map(key => ({
-                        id: key,
-                        ...data[key]
-                    }));
+        // Toggle Visibility of Logout Elements
+        function showLogoutUI(visible) {
+            const logoutHeaderBtn = document.getElementById('header-logout-btn');
+            if (logoutHeaderBtn) {
+                if (visible) {
+                    logoutHeaderBtn.classList.remove('hidden');
                 } else {
-                    inquiries = [];
+                    logoutHeaderBtn.classList.add('hidden');
                 }
-                updateApplicationUI();
-            });
+            }
         }
 
-        function disconnectCloud() {
-            if (firebaseRef) {
-                firebaseRef.off();
-                firebaseRef = null;
-            }
-            isCloudMode = false;
-            localStorage.removeItem('ccd_firebase_config');
+        // Initialize Supabase Connection
+        function initializeSupabase(url, key) {
+            try {
+                // AUTO-TRIM WORKAROUND IMPLEMENTATION
+                let cleanUrl = url.trim();
+                // Strip off any trailing slashes automatically so connections never fail
+                while (cleanUrl.endsWith('/')) {
+                    cleanUrl = cleanUrl.slice(0, -1);
+                }
 
+                document.getElementById('supabase-url').value = cleanUrl;
+                document.getElementById('supabase-key').value = key;
+
+                // Initialize client sdk
+                supabaseClient = supabase.createClient(cleanUrl, key);
+
+                // Fetch initial tickets table contents
+                fetchSupabaseData();
+
+                // Set up visual indicators
+                setSyncUIState(true);
+
+                // Store clean credentials to local cache
+                localStorage.setItem('ccd_supabase_url', cleanUrl);
+                localStorage.setItem('ccd_supabase_key', key);
+            } catch (err) {
+                showToast("Connection Error: " + err.message, "warning");
+                disconnectCloud();
+            }
+        }
+
+        // Set visual status indicators based on connectivity state
+        function setSyncUIState(isSynced) {
+            const ping = document.getElementById('sync-ping');
             const dot = document.getElementById('sync-dot');
-            const dotPulse = document.getElementById('sync-dot-pulse');
-            const label = document.getElementById('sync-label');
+            const text = document.getElementById('sync-text');
 
-            dot.className = "relative inline-flex rounded-full h-2 w-2 bg-slate-400";
-            dotPulse.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75";
-            label.innerText = "Local Mode (Offline)";
-            label.className = "font-semibold text-emerald-200";
+            const pingM = document.getElementById('sync-ping-m');
+            const dotM = document.getElementById('sync-dot-m');
+            const textM = document.getElementById('sync-text-m');
 
-            closeCloudConfigModal();
-            loadLocalData();
-            showToast("Disconnected from Firebase. Loaded local backup.", "info");
-        }
+            if (isSynced) {
+                const syncedPingClass = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+                const syncedDotClass = "relative inline-flex rounded-full h-2 w-2 bg-emerald-500";
+                
+                if(ping) ping.className = syncedPingClass;
+                if(dot) dot.className = syncedDotClass;
+                if(text) text.textContent = "Supabase Synced";
 
-        // Commit modifications based on status of Firebase or Local Storage
-        function commitChanges() {
-            if (isCloudMode && firebaseRef) {
-                // Bulk save records onto database tree
-                const updates = {};
-                inquiries.forEach(ticket => {
-                    const cleanKey = ticket.id.replace(/[.#$/[\]]/g, "_"); // Sanitation helper
-                    updates[cleanKey] = {
-                        ticketNumber: ticket.ticketNumber,
-                        name: ticket.name,
-                        office: ticket.office,
-                        concern: ticket.concern,
-                        adminResponse: ticket.adminResponse || "",
-                        status: ticket.status || "Still in Queue",
-                        archived: ticket.archived || false,
-                        timestamp: ticket.timestamp
-                    };
-                });
-                firebaseRef.set(updates).then(() => {
-                    updateApplicationUI();
-                });
+                if(pingM) pingM.className = syncedPingClass;
+                if(dotM) dotM.className = syncedDotClass;
+                if(textM) textM.textContent = "Synced";
             } else {
-                saveLocalData();
-                updateApplicationUI();
+                const offlinePingClass = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+                const offlineDotClass = "relative inline-flex rounded-full h-2 w-2 bg-amber-500";
+
+                if(ping) ping.className = offlinePingClass;
+                if(dot) dot.className = offlineDotClass;
+                if(text) text.textContent = "Local Mode (Offline)";
+
+                if(pingM) pingM.className = offlinePingClass;
+                if(dotM) dotM.className = offlineDotClass;
+                if(textM) textM.textContent = "Offline";
             }
         }
 
-        function updateApplicationUI() {
+        // Drop connections and revert database locally
+        function disconnectCloud() {
+            supabaseClient = null;
+            localStorage.removeItem('ccd_supabase_url');
+            localStorage.removeItem('ccd_supabase_key');
+
+            // NEW: Fully blank out the HTML input values on disconnect
+            document.getElementById('supabase-url').value = "";
+            document.getElementById('supabase-key').value = "";
+
+            // Reset visual cues
+            setSyncUIState(false);
+
+            // Re-load offline memory
+            loadLocalBackup();
+            closeSyncModal();
+            showToast("Disconnected from cloud. Reverted to browser memory backup.", "info");
+        }
+
+        // Fetch database table arrays
+        async function fetchSupabaseData() {
+            if (!supabaseClient) return;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('inquiries')
+                    .select('*');
+
+                if (error) {
+                    showToast("Database Read Rejected: " + error.message, "warning");
+                    // Safe Offline fallbacks
+                    loadLocalBackup();
+                } else if (data) {
+                    inquiries = data;
+                    // Keep offline mirror in sync
+                    localStorage.setItem('ccd_inquiries_backup', JSON.stringify(inquiries));
+                    renderTicketsTable();
+                    updateStats();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("System failed to connect. Checked credentials.", "warning");
+            }
+        }
+
+        // Trigger Local backup storage loading
+        function loadLocalBackup() {
+            const backup = localStorage.getItem('ccd_inquiries_backup');
+            if (backup) {
+                inquiries = JSON.parse(backup);
+            } else {
+                inquiries = [];
+            }
             renderTicketsTable();
             updateStats();
         }
 
-        <!-- -->
-        function switchView(target) {
-            const customerView = document.getElementById('view-customer');
-            const adminLoginView = document.getElementById('view-admin-login');
-            const adminView = document.getElementById('view-admin');
+        // Commit and save changes to either Supabase or Local Backup
+        async function saveInquiryRecord(record) {
+            // Unshift locally
+            inquiries.unshift(record);
+            localStorage.setItem('ccd_inquiries_backup', JSON.stringify(inquiries));
 
-            const btnCustomer = document.getElementById('btn-customer');
-            const btnAdmin = document.getElementById('btn-admin');
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('inquiries')
+                        .insert([record]);
 
-            // Reset navigation layouts
-            customerView.classList.add('hidden');
-            adminLoginView.classList.add('hidden');
-            adminView.classList.add('hidden');
-
-            btnCustomer.className = "flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 text-emerald-100 hover:text-white";
-            btnAdmin.className = "flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 text-emerald-100 hover:text-white";
-
-            if (target === 'customer') {
-                customerView.classList.remove('hidden');
-                btnCustomer.className = "flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 bg-amber-500 text-emerald-950 shadow";
-            } else if (target === 'admin') {
-                btnAdmin.className = "flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-200 bg-amber-500 text-emerald-950 shadow";
-                if (isAdminLoggedIn) {
-                    adminView.classList.remove('hidden');
-                    updateApplicationUI();
-                } else {
-                    adminLoginView.classList.remove('hidden');
+                    if (error) {
+                        showToast("Failed to write to Cloud: " + error.message, "warning");
+                        // Preserve offline session integrity
+                    } else {
+                        showToast("Ticket successfully synced to Supabase!", "success");
+                    }
+                } catch (err) {
+                    showToast("Database was offline. Ticket saved locally.", "info");
                 }
-            }
-        }
-
-        function switchAdminTab(tab) {
-            activeAdminTab = tab;
-            const tabActive = document.getElementById('tab-active');
-            const tabArchived = document.getElementById('tab-archived');
-
-            if (tab === 'active') {
-                tabActive.className = "pb-3 text-sm font-bold border-b-2 border-emerald-600 text-emerald-800 transition-all";
-                tabArchived.className = "pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all";
             } else {
-                tabArchived.className = "pb-3 text-sm font-bold border-b-2 border-emerald-600 text-emerald-800 transition-all";
-                tabActive.className = "pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all";
+                showToast("Ticket successfully recorded locally!", "success");
             }
 
             renderTicketsTable();
+            updateStats();
         }
 
-        <!-- -->
-        function handleAdminLogin(event) {
-            event.preventDefault();
-            const u = document.getElementById('adminUsername').value.trim();
-            const p = document.getElementById('adminPassword').value.trim();
-
-            if (u === 'admin' && p === 'ccdadmin2026') {
-                isAdminLoggedIn = true;
-                sessionStorage.setItem('ccd_admin_logged', 'true');
-                
-                document.getElementById('adminUsername').value = "";
-                document.getElementById('adminPassword').value = "";
-                
-                showToast("Authentication successful. Welcome, CCD Admin!", "success");
-                switchView('admin');
-            } else {
-                showToast("Invalid administrative username or password.", "warning");
+        // Update single fields (Status, adminResponse, archive etc.)
+        async function updateInquiryRecord(id, fields) {
+            // Find in local array and merge
+            const index = inquiries.findIndex(t => t.id === id);
+            if (index !== -1) {
+                inquiries[index] = { ...inquiries[index], ...fields };
+                localStorage.setItem('ccd_inquiries_backup', JSON.stringify(inquiries));
             }
-        }
 
-        function handleAdminLogout() {
-            isAdminLoggedIn = false;
-            sessionStorage.removeItem('ccd_admin_logged');
-            showToast("Admin session cleared.", "info");
-            switchView('customer');
-        }
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('inquiries')
+                        .update(fields)
+                        .eq('id', id);
 
-        <!-- -->
-        function generateUniqueTicket() {
-            const activeTickets = inquiries
-                .filter(item => !item.archived && item.status !== "Completed")
-                .map(item => item.ticketNumber);
-
-            let generatedNumber;
-            let isUnique = false;
-
-            while (!isUnique) {
-                generatedNumber = Math.floor(100000 + Math.random() * 900000);
-                if (!activeTickets.includes(generatedNumber)) {
-                    isUnique = true;
+                    if (error) {
+                        showToast("Cloud update failed: " + error.message, "warning");
+                    } else {
+                        showToast("Successfully synced to database!", "success");
+                    }
+                } catch (err) {
+                    showToast("Database unreachable. Changes saved in browser.", "info");
                 }
+            } else {
+                showToast("Changes saved to device storage!", "success");
             }
-            return generatedNumber;
+
+            renderTicketsTable();
+            updateStats();
         }
 
+        // Handle deletions
+        async function deleteInquiryRecord(id) {
+            inquiries = inquiries.filter(t => t.id !== id);
+            localStorage.setItem('ccd_inquiries_backup', JSON.stringify(inquiries));
+
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('inquiries')
+                        .delete()
+                        .eq('id', id);
+
+                    if (error) {
+                        showToast("Cloud deletion failed: " + error.message, "warning");
+                    } else {
+                        showToast("Deleted from Database", "success");
+                    }
+                } catch (err) {
+                    showToast("Database unreachable. Deleted locally.", "info");
+                }
+            } else {
+                showToast("Deleted locally.", "success");
+            }
+
+            // Close workspace if active deleted
+            if (activeWorkspaceId === id) {
+                closeWorkspace();
+            }
+
+            renderTicketsTable();
+            updateStats();
+        }
+
+        // Submit Form Trigger Action
         function handleInquirySubmit(event) {
             event.preventDefault();
+            
+            const name = document.getElementById('student-name').value.trim();
+            const office = document.getElementById('target-office').value;
+            const concern = document.getElementById('student-concern').value.trim();
 
-            const nameInput = document.getElementById('custName').value.trim();
-            const officeInput = document.getElementById('custOffice').value;
-            const concernInput = document.getElementById('custConcern').value.trim();
-
-            if (!nameInput || !officeInput || !concernInput) {
-                showToast("Complete all required form fields.", "warning");
+            if (!name || !office || !concern) {
+                showToast("Please make sure all input fields are completed.", "warning");
                 return;
             }
 
-            const uniqueTicket = generateUniqueTicket();
+            // Generate unique 6-digit number
+            const ticketNumber = Math.floor(100000 + Math.random() * 900000);
+            const id = 'ticket_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
-            // Format current Timestamp
-            const date = new Date();
-            let hours = date.getHours();
-            let minutes = date.getMinutes();
-            const ampm = hours >= 12 ? 'PM' : 'AM';
-            hours = hours % 12;
-            hours = hours ? hours : 12;
-            minutes = minutes < 10 ? '0' + minutes : minutes;
-            const formattedDate = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}-${date.getFullYear()} ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+            const timestamp = new Date().toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
 
-            const newRecord = {
-                id: 'ticket_' + Date.now(),
-                ticketNumber: uniqueTicket,
-                name: nameInput,
-                office: officeInput,
-                concern: concernInput,
-                adminResponse: "",
+            const newTicket = {
+                id: id,
+                ticketNumber: ticketNumber,
+                name: name,
+                office: office,
+                concern: concern,
                 status: "Still in Queue",
-                archived: false,
-                timestamp: formattedDate
+                adminResponse: "",
+                timestamp: timestamp,
+                archived: false // Initialize archive boolean field
             };
 
-            inquiries.push(newRecord);
-            commitChanges();
+            saveInquiryRecord(newTicket);
 
-            // Reset Submission Fields
-            document.getElementById('inquiryForm').reset();
+            // Open search results to showcase generated credentials instantly
+            document.getElementById('search-ticket-num').value = ticketNumber;
+            showStudentTicketResult(newTicket);
 
-            // Populate Modal values
-            document.getElementById('modal-ticket-id').innerText = uniqueTicket;
-            document.getElementById('modal-cust-name').innerText = nameInput;
-            document.getElementById('modal-cust-office').innerText = officeInput;
-
-            const modal = document.getElementById('ticketModal');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.firstElementChild.classList.remove('scale-95');
-                modal.firstElementChild.classList.add('scale-100');
-            }, 50);
-
-            showToast("Inquiry recorded successfully!", "success");
+            // Clean inputs
+            document.getElementById('student-name').value = "";
+            document.getElementById('target-office').selectedIndex = 0;
+            document.getElementById('student-concern').value = "";
         }
 
-        function handleTrackTicket() {
-            const searchInput = document.getElementById('trackTicketId').value.trim();
-            const resultCard = document.getElementById('trackingResultCard');
-
-            if (!searchInput || searchInput.length !== 6 || isNaN(searchInput)) {
-                showToast("Please enter a valid 6-digit ticket code.", "warning");
+        // Search Ticket System
+        function searchTicket() {
+            const inputVal = document.getElementById('search-ticket-num').value.trim();
+            if (!inputVal) {
+                showToast("Please enter a 6-digit ticket reference key.", "warning");
                 return;
             }
 
-            const numericId = parseInt(searchInput, 10);
-            const foundTicket = inquiries.find(t => t.ticketNumber === numericId);
+            const searchNum = parseInt(inputVal, 10);
+            const found = inquiries.find(t => t.ticketNumber === searchNum);
 
-            if (!foundTicket) {
-                showToast(`Ticket #${searchInput} could not be located in our database.`, "warning");
-                resultCard.classList.add('hidden');
-                return;
-            }
-
-            document.getElementById('track-number-badge').innerText = `#${foundTicket.ticketNumber}`;
-            document.getElementById('track-name').innerText = foundTicket.name;
-            document.getElementById('track-office').innerText = foundTicket.office;
-            document.getElementById('track-concern').innerText = foundTicket.concern;
-
-            const statusBadge = document.getElementById('track-status-badge');
-            statusBadge.innerText = foundTicket.status;
-            if (foundTicket.status === 'Still in Queue') {
-                statusBadge.className = "inline-block px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200/50";
-            } else if (foundTicket.status === 'On process') {
-                statusBadge.className = "inline-block px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200/50";
+            if (found) {
+                showStudentTicketResult(found);
+                showToast("Ticket found and loaded!", "success");
             } else {
-                statusBadge.className = "inline-block px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/50";
+                document.getElementById('search-result-container').classList.add('hidden');
+                showToast("Ticket not found. Check number and try again.", "warning");
             }
-
-            const responseContainer = document.getElementById('track-response-container');
-            if (foundTicket.adminResponse && foundTicket.adminResponse.trim() !== "") {
-                responseContainer.innerHTML = `<p class="whitespace-pre-line text-slate-800 font-medium">${escapeHTML(foundTicket.adminResponse)}</p>`;
-            } else {
-                responseContainer.innerHTML = `<p class="italic text-slate-400"><i class="fa-solid fa-hourglass-half mr-1.5"></i>Your ticket is currently in queue. No administrative response has been drafted yet.</p>`;
-            }
-
-            resultCard.classList.remove('hidden');
-            showToast("Records localized successfully!", "success");
         }
 
-        <!-- -->
-        function updateStats() {
-            const activeInquiries = inquiries.filter(t => !t.archived);
-            const total = activeInquiries.length;
-            const queue = activeInquiries.filter(t => t.status === "Still in Queue").length;
-            const process = activeInquiries.filter(t => t.status === "On process").length;
-            const completed = activeInquiries.filter(t => t.status === "Completed").length;
-            const archived = inquiries.filter(t => t.archived).length;
+        // Render search results to the student dashboard space
+        function showStudentTicketResult(ticket) {
+            const container = document.getElementById('search-result-container');
+            container.classList.remove('hidden');
 
-            document.getElementById('stat-total').innerText = total;
-            document.getElementById('stat-queue').innerText = queue;
-            document.getElementById('stat-process').innerText = process;
-            document.getElementById('stat-completed').innerText = completed;
-            document.getElementById('stat-archived').innerText = archived;
+            let statusClasses = "";
+            let statusDot = "";
 
-            document.getElementById('active-tab-count').innerText = total;
-            document.getElementById('archive-tab-count').innerText = archived;
+            if (ticket.status === "Still in Queue") {
+                statusClasses = "bg-amber-100 text-amber-800 border-amber-200/50";
+                statusDot = "bg-amber-500";
+            } else if (ticket.status === "In Progress") {
+                statusClasses = "bg-indigo-100 text-indigo-800 border-indigo-200/50";
+                statusDot = "bg-indigo-500";
+            } else {
+                statusClasses = "bg-emerald-100 text-emerald-800 border-emerald-200/50";
+                statusDot = "bg-emerald-500";
+            }
+
+            container.innerHTML = `
+                <div class="absolute -right-8 -top-8 w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border border-slate-100 font-extrabold text-sm text-slate-200 uppercase tracking-widest rotate-12">CCD</div>
+                <div class="relative z-10 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TRACKING PORTAL</span>
+                        <span class="text-xs font-extrabold text-slate-800 px-3 py-1 rounded-full bg-slate-100">Ticket #${ticket.ticketNumber}</span>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs text-slate-400 font-bold uppercase tracking-wider">STUDENT FULLNAME</h4>
+                        <p class="text-sm font-bold text-slate-800 mt-0.5">${ticket.name}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <h4 class="text-xs text-slate-400 font-bold uppercase tracking-wider">ROUTED OFFICE</h4>
+                            <p class="text-xs font-semibold text-slate-700 mt-0.5">${ticket.office}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs text-slate-400 font-bold uppercase tracking-wider">STATUS PIPELINE</h4>
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusClasses} mt-1">
+                                <span class="h-1.5 w-1.5 rounded-full ${statusDot} mr-1.5 animate-pulse"></span>
+                                ${ticket.status}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-3">
+                        <h4 class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">YOUR SUBMITTED CONCERN</h4>
+                        <p class="text-xs text-slate-600 mt-1 max-h-24 overflow-y-auto custom-scrollbar leading-relaxed">${ticket.concern}</p>
+                    </div>
+
+                    <div class="pt-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider ${ticket.adminResponse ? 'text-emerald-700' : 'text-slate-400'} flex items-center">
+                            <i class="fa-solid fa-reply mr-1.5"></i>
+                            OFFICIAL RESPONSE
+                        </h4>
+                        <div class="mt-1.5 text-xs text-slate-600 p-3 rounded-xl border ${ticket.adminResponse ? 'bg-emerald-50/50 border-emerald-100 text-emerald-900 leading-relaxed' : 'bg-slate-50 border-slate-200 text-slate-400 italic'} min-h-[60px] max-h-36 overflow-y-auto custom-scrollbar">
+                            ${ticket.adminResponse ? ticket.adminResponse : 'Your inquiry is currently in our queue. Administrative personnel will respond directly in this window shortly. Keep your ticket ID handy!'}
+                        </div>
+                    </div>
+                </div>
+            `;
+            // Scroll to the tracking portal display on mobile screens
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        <!-- -->
+        // Render Admins incoming lists
         function renderTicketsTable() {
             const tbody = document.getElementById('tickets-table-body');
-            const emptyState = document.getElementById('table-empty-state');
-            const filterVal = document.getElementById('filter-status').value;
-            const countLabel = document.getElementById('results-count-label');
+            const noState = document.getElementById('no-tickets-state');
+            tbody.innerHTML = "";
 
-            // Reset Master Selection Header
-            document.getElementById('selectAllCheckbox').checked = false;
-            updateBulkActionUI();
+            // Active Filters values
+            const filterOfficeVal = document.getElementById('filter-office').value;
+            const filterStatusVal = document.getElementById('filter-status').value;
+            const filterSearchVal = document.getElementById('filter-search').value.toLowerCase().trim();
 
-            // Filter Dataset based on active view context (Active vs Archived)
-            let baseData = inquiries.filter(ticket => {
-                if (activeAdminTab === 'active') {
-                    return !ticket.archived;
-                } else {
-                    return ticket.archived;
-                }
+            // Filter inputs
+            let filtered = inquiries.filter(t => {
+                // Filter 1: Archive state logic
+                const matchesArchive = isArchivedQueueMode ? (t.archived === true) : (!t.archived);
+
+                // Filter 2: Department match
+                const matchesOffice = (filterOfficeVal === "ALL" || t.office === filterOfficeVal);
+
+                // Filter 3: Status match
+                const matchesStatus = (filterStatusVal === "ALL" || t.status === filterStatusVal);
+
+                // Filter 4: Text search (Ticket Number or Student Name)
+                const matchesText = (
+                    !filterSearchVal || 
+                    t.name.toLowerCase().includes(filterSearchVal) || 
+                    String(t.ticketNumber).includes(filterSearchVal)
+                );
+
+                return matchesArchive && matchesOffice && matchesStatus && matchesText;
             });
 
-            // Filter based on status filter selection
-            if (filterVal !== 'All') {
-                baseData = baseData.filter(ticket => ticket.status === filterVal);
-            }
-
-            // Sort chronologically (unresolved/latest on top)
-            baseData.sort((a, b) => {
-                const order = { "Still in Queue": 1, "On process": 2, "Completed": 3 };
-                if (order[a.status] !== order[b.status]) {
-                    return order[a.status] - order[b.status];
-                }
-                return new Date(b.timestamp) - new Date(a.timestamp);
-            });
-
-            tbody.innerHTML = '';
-            countLabel.innerText = `Showing ${baseData.length} records`;
-
-            if (baseData.length === 0) {
-                emptyState.classList.remove('hidden');
+            if (filtered.length === 0) {
+                noState.classList.remove('hidden');
                 return;
-            } else {
-                emptyState.classList.add('hidden');
             }
 
-            baseData.forEach(ticket => {
+            noState.classList.add('hidden');
+
+            filtered.forEach(ticket => {
+                let statusBadge = "";
+                if (ticket.status === "Still in Queue") {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200/50">Still in Queue</span>`;
+                } else if (ticket.status === "In Progress") {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200/50">In Progress</span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200/50">Resolved</span>`;
+                }
+
+                // Concern text snippet truncation for table cell preview
+                const concernPreview = ticket.concern.length > 40 ? ticket.concern.substr(0, 40) + "..." : ticket.concern;
+
                 const tr = document.createElement('tr');
-                tr.className = `hover:bg-slate-50/85 transition-colors group ${ticket.status === 'Completed' ? 'bg-slate-50/40' : ''}`;
-                tr.setAttribute('data-id', ticket.id);
-
-                let selectStyles = '';
-                if (ticket.status === 'Still in Queue') {
-                    selectStyles = 'bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-500/20';
-                } else if (ticket.status === 'On process') {
-                    selectStyles = 'bg-amber-50 text-amber-700 border-amber-200 focus:ring-amber-500/20';
-                } else {
-                    selectStyles = 'bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-500/20';
-                }
-
-                const hasResponse = ticket.adminResponse && ticket.adminResponse.trim() !== "";
-                const responseBadge = hasResponse 
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/50"><i class="fa-solid fa-check mr-1"></i>Responded</span>`
-                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-50 text-slate-400 border border-slate-200/50"><i class="fa-solid fa-clock mr-1"></i>Blank</span>`;
-
-                // Render dynamic actions based on Active vs Archive lists
-                let actionColumn = '';
-                if (activeAdminTab === 'active') {
-                    // Active list actions: View + Optional Archive button
-                    let archiveButton = '';
-                    if (ticket.status === 'Completed') {
-                        archiveButton = `
-                            <button onclick="archiveSingleInquiry('${ticket.id}')" title="Move to Archive" 
-                                    class="text-blue-500 hover:text-blue-700 w-8 h-8 rounded-full hover:bg-blue-50 inline-flex items-center justify-center transition-all">
-                                <i class="fa-solid fa-box-archive text-xs"></i>
-                            </button>
-                        `;
-                    }
-                    actionColumn = `
-                        <div class="flex items-center justify-center space-x-1.5">
-                            <button onclick="openDetailModal('${ticket.id}')" title="Review & Answer" 
-                                    class="text-emerald-600 hover:text-emerald-800 w-8 h-8 rounded-full hover:bg-emerald-50 inline-flex items-center justify-center transition-all">
-                                <i class="fa-solid fa-expand text-xs"></i>
-                            </button>
-                            ${archiveButton}
-                        </div>
-                    `;
-                } else {
-                    // Archived list actions: Restore + Delete Permanently
-                    actionColumn = `
-                        <div class="flex items-center justify-center space-x-1.5">
-                            <button onclick="restoreSingleInquiry('${ticket.id}')" title="Restore to Active Queue" 
-                                    class="text-blue-600 hover:text-blue-800 w-8 h-8 rounded-full hover:bg-blue-50 inline-flex items-center justify-center transition-all">
-                                <i class="fa-solid fa-rotate-left text-xs"></i>
-                            </button>
-                            <button onclick="deleteSingleInquiry('${ticket.id}')" title="Delete Permanently" 
-                                    class="text-rose-600 hover:text-rose-800 w-8 h-8 rounded-full hover:bg-rose-50 inline-flex items-center justify-center transition-all">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                            </button>
-                        </div>
-                    `;
-                }
+                tr.className = "hover:bg-slate-50/50 transition-colors cursor-pointer group";
+                tr.onclick = (e) => {
+                    // Prevent workspace selection if clicking delete action buttons directly
+                    if (e.target.closest('button')) return;
+                    openWorkspace(ticket);
+                };
 
                 tr.innerHTML = `
-                    <td class="py-4 px-6 text-center">
-                        <input type="checkbox" onchange="handleRowSelect()" value="${ticket.id}" 
-                               class="rowCheckbox w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                    </td>
-                    <td class="py-4 px-4 font-mono font-bold text-slate-800">
+                    <td class="py-4 px-4 text-center font-bold text-xs text-slate-400 group-hover:text-slate-800 transition-colors font-mono">
                         #${ticket.ticketNumber}
                     </td>
-                    <td class="py-4 px-6">
-                        <div class="font-semibold ${ticket.status === 'Completed' ? 'text-slate-400 line-through' : 'text-slate-800'}">${escapeHTML(ticket.name)}</div>
-                        <div class="text-xs text-slate-400 mt-0.5">${ticket.timestamp}</div>
+                    <td class="py-4 px-4">
+                        <div class="max-w-[180px] sm:max-w-xs md:max-w-sm">
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm leading-tight block group-hover:text-emerald-800 transition-colors truncate">${ticket.name}</span>
+                            <span class="text-[11px] sm:text-xs text-slate-400 block mt-0.5 truncate font-medium">${concernPreview}</span>
+                            <span class="text-[9px] sm:text-[10px] text-slate-300 block mt-0.5">${ticket.timestamp}</span>
+                        </div>
                     </td>
-                    <td class="py-4 px-6">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/50">
-                            ${escapeHTML(ticket.office)}
-                        </span>
+                    <td class="py-4 px-4 font-semibold text-[11px] sm:text-xs text-slate-600">
+                        ${ticket.office}
                     </td>
-                    <td class="py-4 px-6 max-w-xs truncate">
-                        <span class="text-xs text-slate-500 ${ticket.status === 'Completed' ? 'line-through' : ''}">${escapeHTML(ticket.concern)}</span>
+                    <td class="py-4 px-4">
+                        ${statusBadge}
                     </td>
-                    <td class="py-4 px-6">
-                        ${responseBadge}
-                    </td>
-                    <td class="py-4 px-6">
-                        <select onchange="updateTicketStatus('${ticket.id}', this.value)" 
-                                class="px-3 py-1.5 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-4 transition-all bg-white cursor-pointer ${selectStyles}">
-                            <option value="Still in Queue" ${ticket.status === 'Still in Queue' ? 'selected' : ''}>Still in Queue</option>
-                            <option value="On process" ${ticket.status === 'On process' ? 'selected' : ''}>On Process</option>
-                            <option value="Completed" ${ticket.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                        </select>
-                    </td>
-                    <td class="py-4 px-6 text-center">
-                        ${actionColumn}
+                    <td class="py-4 px-4 text-right">
+                        <div class="flex items-center justify-end space-x-1 sm:space-x-2">
+                            <button onclick="openWorkspaceById('${ticket.id}')" title="Review Ticket" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 hover:bg-emerald-800 hover:text-white hover:border-emerald-800 flex items-center justify-center transition-all shadow-sm shrink-0">
+                                <i class="fa-solid fa-edit text-[10px] sm:text-xs"></i>
+                            </button>
+                            <button onclick="deleteTicketPrompt('${ticket.id}')" title="Delete Permanent" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-red-50 text-red-700 border border-red-100 hover:bg-red-600 hover:text-white hover:border-red-600 flex items-center justify-center transition-all shadow-sm shrink-0">
+                                <i class="fa-solid fa-trash-can text-[10px] sm:text-xs"></i>
+                            </button>
+                        </div>
                     </td>
                 `;
+
                 tbody.appendChild(tr);
             });
         }
 
-        <!-- -->
-        function updateTicketStatus(id, newStatus) {
-            const index = inquiries.findIndex(t => t.id === id);
-            if (index !== -1) {
-                inquiries[index].status = newStatus;
-                commitChanges();
-                showToast(`Status updated to: ${newStatus}`, "info");
-            }
+        // Apply filters dynamically
+        function applyFilters() {
+            renderTicketsTable();
         }
 
-        <!-- -->
-        function archiveSingleInquiry(id) {
-            const index = inquiries.findIndex(t => t.id === id);
-            if (index !== -1) {
-                inquiries[index].archived = true;
-                commitChanges();
-                showToast(`Ticket #${inquiries[index].ticketNumber} relocated to Archive!`, "success");
-            }
-        }
+        // Open Workspace View
+        function openWorkspace(ticket) {
+            activeWorkspaceId = ticket.id;
 
-        function restoreSingleInquiry(id) {
-            const index = inquiries.findIndex(t => t.id === id);
-            if (index !== -1) {
-                inquiries[index].archived = false;
-                commitChanges();
-                showToast(`Ticket #${inquiries[index].ticketNumber} restored to Active Queue.`, "info");
-            }
-        }
+            // Show selected panel
+            document.getElementById('workspace-unselected').classList.add('hidden');
+            const panel = document.getElementById('workspace-selected');
+            panel.classList.remove('hidden');
 
-        function deleteSingleInquiry(id) {
-            inquiries = inquiries.filter(t => t.id !== id);
-            commitChanges();
-            showToast("Record permanently deleted.", "info");
-        }
+            // Set content details
+            document.getElementById('workspace-ticket-num').textContent = `#${ticket.ticketNumber}`;
+            document.getElementById('workspace-student-name').textContent = ticket.name;
+            document.getElementById('workspace-timestamp').textContent = ticket.timestamp;
+            document.getElementById('workspace-concern-text').textContent = ticket.concern;
+            document.getElementById('admin-response-input').value = ticket.adminResponse || "";
 
-        <!-- -->
-        function toggleSelectAll(master) {
-            const checkboxes = document.querySelectorAll('.rowCheckbox');
-            checkboxes.forEach(cb => {
-                cb.checked = master.checked;
-            });
-            updateBulkActionUI();
-        }
+            // Toggle Archive Button styling and copy dynamically
+            const archiveBtn = document.getElementById('btn-archive-ticket');
+            const archiveBtnText = document.getElementById('archive-btn-text');
 
-        function handleRowSelect() {
-            const checkboxes = document.querySelectorAll('.rowCheckbox');
-            const selectAll = document.getElementById('selectAllCheckbox');
-            const checkedCount = document.querySelectorAll('.rowCheckbox:checked').length;
-
-            selectAll.checked = (checkedCount === checkboxes.length);
-            updateBulkActionUI();
-        }
-
-        function updateBulkActionUI() {
-            const checkedCount = document.querySelectorAll('.rowCheckbox:checked').length;
-            const actionDiv = document.getElementById('bulk-actions');
-            const countLabel = document.getElementById('selected-count');
-            const buttonHolder = document.getElementById('bulk-buttons-holder');
-
-            if (checkedCount > 0) {
-                actionDiv.classList.remove('hidden');
-                countLabel.innerText = checkedCount;
-
-                // Build action button list dynamically
-                if (activeAdminTab === 'active') {
-                    buttonHolder.innerHTML = `
-                        <button onclick="handleBulkArchive()" class="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold rounded-lg transition-all flex items-center space-x-1">
-                            <i class="fa-solid fa-box-archive"></i>
-                            <span>Archive</span>
-                        </button>
-                        <button onclick="handleBulkDelete()" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold rounded-lg transition-all flex items-center space-x-1">
-                            <i class="fa-solid fa-trash-can"></i>
-                            <span>Delete</span>
-                        </button>
-                    `;
-                } else {
-                    buttonHolder.innerHTML = `
-                        <button onclick="handleBulkRestore()" class="px-3 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 text-xs font-bold rounded-lg transition-all flex items-center space-x-1">
-                            <i class="fa-solid fa-rotate-left"></i>
-                            <span>Restore</span>
-                        </button>
-                        <button onclick="handleBulkDelete()" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold rounded-lg transition-all flex items-center space-x-1">
-                            <i class="fa-solid fa-trash-can"></i>
-                            <span>Delete</span>
-                        </button>
-                    `;
-                }
+            if (ticket.archived) {
+                archiveBtnText.textContent = "Unarchive Ticket";
+                archiveBtn.className = "bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold py-2.5 sm:py-3 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 text-xs w-full";
             } else {
-                actionDiv.classList.add('hidden');
+                archiveBtnText.textContent = "Archive Ticket";
+                archiveBtn.className = "bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 sm:py-3 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 text-xs w-full";
+            }
+
+            // Set up Status buttons
+            setWorkspaceStatus(ticket.status);
+
+            // Responsive Focus: Scroll workspace panel into focus elegantly on small screens
+            const workspaceCard = document.getElementById('admin-workspace-card');
+            if (workspaceCard) {
+                workspaceCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
 
-        <!-- -->
-        function handleBulkArchive() {
-            const selectedBoxes = document.querySelectorAll('.rowCheckbox:checked');
-            const idsToArchive = Array.from(selectedBoxes).map(cb => cb.value);
+        // Open Workspace helper by row click event targeting
+        function openWorkspaceById(id) {
+            const ticket = inquiries.find(t => t.id === id);
+            if (ticket) {
+                openWorkspace(ticket);
+            }
+        }
 
-            let archivedCount = 0;
-            inquiries.forEach(ticket => {
-                // Bulk archive only works if the ticket is Completed
-                if (idsToArchive.includes(ticket.id)) {
-                    if (ticket.status === "Completed") {
-                        ticket.archived = true;
-                        archivedCount++;
-                    }
-                }
+        // Update working visual active button tags
+        function setWorkspaceStatus(status) {
+            selectedStatusState = status;
+
+            const btnPending = document.getElementById('btn-status-pending');
+            const btnProgress = document.getElementById('btn-status-progress');
+            const btnResolved = document.getElementById('btn-status-resolved');
+
+            // Reset states
+            btnPending.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all bg-white text-slate-500 border-slate-200 hover:bg-slate-50 text-center";
+            btnProgress.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all bg-white text-slate-500 border-slate-200 hover:bg-slate-50 text-center";
+            btnResolved.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all bg-white text-slate-500 border-slate-200 hover:bg-slate-50 text-center";
+
+            if (status === "Still in Queue") {
+                btnPending.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-bold transition-all bg-amber-500 text-white border-amber-500 shadow-sm text-center";
+            } else if (status === "In Progress") {
+                btnProgress.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-bold transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm text-center";
+            } else if (status === "Resolved") {
+                btnResolved.className = "py-2.5 px-1 rounded-xl border text-[10px] sm:text-xs font-bold transition-all bg-emerald-800 text-white border-emerald-800 shadow-sm text-center";
+            }
+        }
+
+        // Close action workspace panel
+        function closeWorkspace() {
+            activeWorkspaceId = null;
+            selectedStatusState = null;
+            document.getElementById('workspace-selected').classList.add('hidden');
+            document.getElementById('workspace-unselected').classList.remove('hidden');
+        }
+
+        // Save reply changes
+        function saveWorkspaceChanges() {
+            if (!activeWorkspaceId) return;
+
+            const responseText = document.getElementById('admin-response-input').value.trim();
+
+            updateInquiryRecord(activeWorkspaceId, {
+                status: selectedStatusState,
+                adminResponse: responseText
+            });
+        }
+
+        // Archive / Unarchive workspace ticket target
+        function toggleArchiveWorkspaceTicket() {
+            if (!activeWorkspaceId) return;
+
+            const ticket = inquiries.find(t => t.id === activeWorkspaceId);
+            if (!ticket) return;
+
+            const newArchiveState = !ticket.archived;
+
+            updateInquiryRecord(activeWorkspaceId, {
+                archived: newArchiveState
             });
 
-            commitChanges();
-
-            if (archivedCount < idsToArchive.length) {
-                showToast(`Archived ${archivedCount} completed items. Unfinished requests cannot be archived!`, "warning");
+            // Notify User
+            if (newArchiveState) {
+                showToast("Ticket successfully archived! Moved out of your active queue.", "info");
             } else {
-                showToast(`Successfully moved ${archivedCount} requests to the Archive.`, "success");
+                showToast("Ticket unarchived! Restored to the live queue list.", "success");
             }
+
+            closeWorkspace();
         }
 
-        function handleBulkRestore() {
-            const selectedBoxes = document.querySelectorAll('.rowCheckbox:checked');
-            const idsToRestore = Array.from(selectedBoxes).map(cb => cb.value);
-
-            inquiries.forEach(ticket => {
-                if (idsToRestore.includes(ticket.id)) {
-                    ticket.archived = false;
-                }
-            });
-
-            commitChanges();
-            showToast(`Restored ${idsToRestore.length} tickets to Active Viewer.`, "info");
-        }
-
-        function handleBulkDelete() {
-            const selectedBoxes = document.querySelectorAll('.rowCheckbox:checked');
-            const idsToDelete = Array.from(selectedBoxes).map(cb => cb.value);
-
-            inquiries = inquiries.filter(ticket => !idsToDelete.includes(ticket.id));
-            commitChanges();
-            showToast(`Deleted ${idsToDelete.length} records.`, "info");
-        }
-
-        <!-- -->
-        function openDetailModal(id) {
+        // Delete ticket trigger confirmation dialog
+        function deleteTicketPrompt(id) {
             const ticket = inquiries.find(t => t.id === id);
             if (!ticket) return;
 
-            currentlySelectedAdminTicketId = id;
+            const isConfirmed = confirm(`Warning: Are you absolutely sure you want to permanently delete Ticket #${ticket.ticketNumber} (${ticket.name}) from both local and cloud databases? This action cannot be undone.`);
 
-            document.getElementById('detail-ticket').innerText = `#${ticket.ticketNumber}`;
-            document.getElementById('detail-name').innerText = ticket.name;
-            document.getElementById('detail-office').innerText = ticket.office;
-            document.getElementById('detail-concern').innerText = ticket.concern;
-            
-            // Populate blank Response Input field
-            document.getElementById('detail-response').value = ticket.adminResponse || "";
+            if (isConfirmed) {
+                deleteInquiryRecord(id);
+            }
+        }
 
-            const badge = document.getElementById('detail-badge');
-            badge.innerText = ticket.status;
-            if (ticket.status === 'Still in Queue') {
-                badge.className = "px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200/50";
-            } else if (ticket.status === 'On process') {
-                badge.className = "px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200/50";
+        // Toggle Main Queue Modes (Archived vs Active Queue lists)
+        function toggleQueueMode() {
+            isArchivedQueueMode = !isArchivedQueueMode;
+
+            const titleTag = document.getElementById('active-queue-tag');
+            const toggleIcon = document.getElementById('queue-toggle-icon');
+            const toggleText = document.getElementById('queue-toggle-text');
+            const toggleBtn = document.getElementById('queue-toggle-btn');
+
+            if (isArchivedQueueMode) {
+                // Change style to archived view mode
+                titleTag.textContent = "Archived Folder";
+                titleTag.className = "text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold border border-slate-200";
+                toggleText.textContent = "View Live Active Queue";
+                toggleIcon.className = "fa-solid fa-folder-open";
+                toggleBtn.className = "self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all flex items-center space-x-2 w-full sm:w-auto justify-center";
             } else {
-                badge.className = "px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/50";
+                // Return to active queue view mode
+                titleTag.textContent = "Active Queue";
+                titleTag.className = "text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold";
+                toggleText.textContent = "Show Archived Folders";
+                toggleIcon.className = "fa-solid fa-box-archive";
+                toggleBtn.className = "self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-all flex items-center space-x-2 w-full sm:w-auto justify-center";
             }
 
-            const modal = document.getElementById('adminDetailModal');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.firstElementChild.classList.remove('scale-95');
-                modal.firstElementChild.classList.add('scale-100');
-            }, 50);
+            // Close workspace to prevent view state inconsistencies
+            closeWorkspace();
+            renderTicketsTable();
         }
 
-        function saveAdminResponse() {
-            if (!currentlySelectedAdminTicketId) return;
+        // Update Dashboard Summary Stats Cards
+        function updateStats() {
+            // Stats should only calculate active (non-archived) tickets
+            const activeTickets = inquiries.filter(t => !t.archived);
 
-            const index = inquiries.findIndex(t => t.id === currentlySelectedAdminTicketId);
-            if (index !== -1) {
-                const responseValue = document.getElementById('detail-response').value.trim();
-                inquiries[index].adminResponse = responseValue;
-                
-                commitChanges();
-                showToast("Official administrative response registered!", "success");
-                closeDetailModal();
+            const total = activeTickets.length;
+            const pending = activeTickets.filter(t => t.status === "Still in Queue").length;
+            const progress = activeTickets.filter(t => t.status === "In Progress").length;
+            const resolved = activeTickets.filter(t => t.status === "Resolved").length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-progress').textContent = progress;
+            document.getElementById('stat-resolved').textContent = resolved;
+        }
+
+        // Switch Main Views (Student Portal vs Security login gateway vs Admin views)
+        function switchView(viewName) {
+            // Hide everything first
+            document.getElementById('student-view').classList.add('hidden');
+            document.getElementById('admin-gateway-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+
+            // Reset navigation tab styles
+            const navStudent = document.getElementById('nav-student');
+            const navAdmin = document.getElementById('nav-admin');
+
+            navStudent.className = "flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition-all text-center";
+            navAdmin.className = "flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition-all text-center";
+
+            if (viewName === 'student') {
+                document.getElementById('student-view').classList.remove('hidden');
+                navStudent.className = "flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-800 shadow-md transition-all text-center";
+            } else if (viewName === 'admin') {
+                if (isAdminLoggedIn) {
+                    // Authenticated, open board
+                    document.getElementById('admin-view').classList.remove('hidden');
+                    navAdmin.className = "flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-800 shadow-md transition-all text-center";
+                    renderTicketsTable();
+                } else {
+                    // Send to safety password gateway
+                    document.getElementById('admin-gateway-view').classList.remove('hidden');
+                    navAdmin.className = "flex-1 md:flex-none px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white/20 text-white border border-white/20 transition-all text-center";
+                }
             }
         }
 
-        function closeDetailModal() {
-            const modal = document.getElementById('adminDetailModal');
-            modal.firstElementChild.classList.remove('scale-100');
-            modal.firstElementChild.classList.add('scale-95');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-                currentlySelectedAdminTicketId = null;
-            }, 150);
-        }
-
-        // Firebase Cloud Config Modal Handlers
-        function openCloudConfigModal() {
-            const stored = localStorage.getItem('ccd_firebase_config');
-            if (stored) {
-                const config = JSON.parse(stored);
-                document.getElementById('fbApiKey').value = config.apiKey || "";
-                document.getElementById('fbDbUrl').value = config.dbUrl || "";
-                document.getElementById('fbProjId').value = config.projId || "";
-            }
-
-            const modal = document.getElementById('cloudConfigModal');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.firstElementChild.classList.remove('scale-95');
-                modal.firstElementChild.classList.add('scale-100');
-            }, 50);
-        }
-
-        function closeCloudConfigModal() {
-            const modal = document.getElementById('cloudConfigModal');
-            modal.firstElementChild.classList.remove('scale-100');
-            modal.firstElementChild.classList.add('scale-95');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 150);
-        }
-
-        function handleCloudConfigSubmit(event) {
+        // Admin Security verification gate
+        function handleAdminLogin(event) {
             event.preventDefault();
-            const apiKey = document.getElementById('fbApiKey').value.trim();
-            const dbUrl = document.getElementById('fbDbUrl').value.trim();
-            const projId = document.getElementById('fbProjId').value.trim();
 
-            if (!apiKey || !dbUrl || !projId) {
-                showToast("Complete all parameters to bind Firebase connection.", "warning");
+            const user = document.getElementById('admin-username').value.trim();
+            const pass = document.getElementById('admin-password').value;
+
+            // Credentials requirement gate
+            if (user === "admin" && pass === "ccdadmin2026") {
+                isAdminLoggedIn = true;
+                localStorage.setItem('ccd_admin_logged', 'true');
+
+                // Clear login panel form inputs
+                document.getElementById('admin-username').value = "";
+                document.getElementById('admin-password').value = "";
+
+                // Show Dynamic Logout buttons in UI
+                showLogoutUI(true);
+
+                // Send to Admin core dashboard view
+                switchView('admin');
+                showToast("Administrative session verified. Welcome back!", "success");
+            } else {
+                showToast("Incorrect Username or Security Key.", "warning");
+            }
+        }
+
+        // Clean user logout session triggers
+        function handleAdminLogout() {
+            isAdminLoggedIn = false;
+            localStorage.removeItem('ccd_admin_logged');
+            
+            // Hide Dynamic Logout buttons in UI
+            showLogoutUI(false);
+            
+            closeWorkspace();
+            switchView('student');
+            showToast("Successfully logged out from admin session.", "info");
+        }
+
+        // --- Export Current Inquiries Array to MS Excel / CSV ---
+        function exportToExcel() {
+            if (inquiries.length === 0) {
+                showToast("There is no data available to export to Excel.", "warning");
                 return;
             }
 
-            const config = { apiKey, dbUrl, projId };
-            localStorage.setItem('ccd_firebase_config', JSON.stringify(config));
+            // Create CSV header strings
+            let csvRows = [];
+            const headers = ["Ticket ID", "Student Name", "Target Office", "Current Status", "Submitted Concern", "Admin Response", "Date & Time", "Archived"];
+            csvRows.push(headers.join(","));
 
-            try {
-                initializeFirebase(config);
-                showToast("Database successfully connected!", "success");
-                closeCloudConfigModal();
-            } catch (e) {
-                showToast("Connection configuration error. Please evaluate your settings.", "warning");
+            // Process data rows
+            inquiries.forEach(ticket => {
+                const row = [
+                    `#${ticket.ticketNumber}`,
+                    `"${ticket.name.replace(/"/g, '""')}"`,
+                    `"${ticket.office.replace(/"/g, '""')}"`,
+                    `"${ticket.status.replace(/"/g, '""')}"`,
+                    `"${ticket.concern.replace(/"/g, '""')}"`,
+                    `"${(ticket.adminResponse || '').replace(/"/g, '""')}"`,
+                    `"${ticket.timestamp}"`,
+                    ticket.archived ? "Yes" : "No"
+                ];
+                csvRows.push(row.join(","));
+            });
+
+            // Prepare blob and direct download triggers
+            const csvContent = "\uFEFF" + csvRows.join("\n"); // Prepend UTF-8 BOM so Excel opens non-English characters correctly
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `CCD_Inquiries_Export_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            
+            // Trigger download prompt
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast("Successfully downloaded Excel spreadsheet backup!", "success");
+        }
+
+        // --- Modals UI Helpers ---
+        function openSyncModal() {
+            document.getElementById('sync-modal').classList.remove('hidden');
+        }
+
+        // Close sync connection modal
+        function closeSyncModal() {
+            document.getElementById('sync-modal').classList.add('hidden');
+        }
+
+        // Save and Apply Modals credentials
+        function saveCloudCredentials() {
+            const url = document.getElementById('supabase-url').value;
+            const key = document.getElementById('supabase-key').value;
+
+            if (!url || !key) {
+                showToast("Please complete both credentials fields.", "warning");
+                return;
             }
+
+            initializeSupabase(url, key);
+            closeSyncModal();
         }
 
-        function closeTicketModal() {
-            const modal = document.getElementById('ticketModal');
-            modal.firstElementChild.classList.remove('scale-100');
-            modal.firstElementChild.classList.add('scale-95');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 150);
-        }
+        // --- Customized Toast Notification Engine ---
+        let toastTimeout = null;
+        function showToast(desc, type = "success") {
+            const container = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const title = document.getElementById('toast-title');
+            const description = document.getElementById('toast-desc');
 
-        function copyTicketNumber() {
-            const ticketText = document.getElementById('modal-ticket-id').innerText;
-            const tempInput = document.createElement("input");
-            tempInput.value = ticketText;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
+            // Reset classes
+            container.className = "fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300 max-w-[calc(100vw-2rem)] sm:max-w-sm w-full rounded-xl shadow-xl border p-4 flex items-start space-x-3 animate-duration-150";
 
-            showToast("Tracking Ticket copied!", "success");
-        }
-
-        <!-- -->
-        function showToast(message, type = "info") {
-            const toast = document.getElementById('toast');
-            const toastText = document.getElementById('toast-text');
-            const toastIcon = document.getElementById('toast-icon');
-
-            toastText.innerText = message;
-
-            if (type === "success") {
-                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-base";
-            } else if (type === "warning") {
-                toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-base";
-            } else {
-                toastIcon.className = "fa-solid fa-circle-info text-sky-400 text-base";
+            if (type === 'success') {
+                container.classList.add("bg-emerald-950", "border-emerald-800", "text-white");
+                icon.className = "text-emerald-400 mt-0.5 shrink-0 text-sm";
+                icon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+                title.textContent = "Operation Completed";
+            } else if (type === 'warning') {
+                container.classList.add("bg-amber-950", "border-amber-900", "text-white");
+                icon.className = "text-amber-400 mt-0.5 shrink-0 text-sm";
+                icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+                title.textContent = "Attention Needed";
+            } else if (type === 'info') {
+                container.classList.add("bg-slate-900", "border-slate-800", "text-white");
+                icon.className = "text-sky-400 mt-0.5 shrink-0 text-sm";
+                icon.innerHTML = `<i class="fa-solid fa-circle-info"></i>`;
+                title.textContent = "System Notification";
             }
 
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
+            description.textContent = desc;
 
-            setTimeout(() => {
-                toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 4500);
+            // Display Toast
+            container.classList.remove("translate-y-12", "opacity-0", "pointer-events-none");
+
+            // Auto dismiss loop
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                dismissToast();
+            }, 5000);
         }
 
-        function escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, 
-                tag => ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    "'": '&#39;',
-                    '"': '&quot;'
-                }[tag] || tag)
-            );
+        function dismissToast() {
+            const container = document.getElementById('toast');
+            container.classList.add("translate-y-12", "opacity-0", "pointer-events-none");
         }
     </script>
 </body>
